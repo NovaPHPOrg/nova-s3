@@ -13,6 +13,7 @@ return [
             'access_key' => '',
             'secret_key' => '',
             'bucket' => '',
+            'path_prefix' => '',
             'public_base_url' => '',
         ],
     ],

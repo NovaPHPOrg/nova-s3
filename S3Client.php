@@ -15,6 +15,7 @@ final class S3Client
     private string $accessKey;
     private string $secretKey;
     private string $bucket;
+    private string $pathPrefix;
     private string $publicBaseUrl;
 
     public function __construct(?S3Config $config = null)
@@ -26,6 +27,7 @@ final class S3Client
             $c->access_key,
             $c->secret_key,
             $c->bucket,
+            $c->path_prefix,
             $c->public_base_url
         );
     }
@@ -33,7 +35,7 @@ final class S3Client
     /**
      * 用临时参数构造（测试连接用），不碰 ConfigObject，避免误写回配置文件。
      *
-     * @param array{endpoint?:string,region?:string,access_key?:string,secret_key?:string,bucket?:string,public_base_url?:string} $opts
+     * @param array{endpoint?:string,region?:string,access_key?:string,secret_key?:string,bucket?:string,path_prefix?:string,public_base_url?:string} $opts
      */
     public static function with(array $opts): self
     {
@@ -44,6 +46,7 @@ final class S3Client
             (string)($opts['access_key'] ?? ''),
             (string)($opts['secret_key'] ?? ''),
             (string)($opts['bucket'] ?? ''),
+            (string)($opts['path_prefix'] ?? ''),
             (string)($opts['public_base_url'] ?? '')
         );
 
@@ -56,6 +59,7 @@ final class S3Client
         string $accessKey,
         string $secretKey,
         string $bucket,
+        string $pathPrefix,
         string $publicBaseUrl
     ): void {
         $this->endpoint = rtrim($endpoint, '/');
@@ -63,7 +67,23 @@ final class S3Client
         $this->accessKey = $accessKey;
         $this->secretKey = $secretKey;
         $this->bucket = $bucket;
+        $normalized = S3Config::normalizePathPrefix($pathPrefix);
+        $this->pathPrefix = $normalized ?? '';
         $this->publicBaseUrl = rtrim($publicBaseUrl, '/');
+    }
+
+    /** 业务 key 加上配置的存储目录前缀 */
+    public function resolveKey(string $key): string
+    {
+        $key = ltrim(str_replace('\\', '/', $key), '/');
+        if ($this->pathPrefix === '') {
+            return $key;
+        }
+        if ($key === '') {
+            return $this->pathPrefix;
+        }
+
+        return $this->pathPrefix . '/' . $key;
     }
 
     public function enabled(): bool
@@ -80,7 +100,7 @@ final class S3Client
         if (!$this->enabled()) {
             return '';
         }
-        $encoded = S3Signer::encodeKey($key);
+        $encoded = S3Signer::encodeKey($this->resolveKey($key));
         if ($encoded === '') {
             return $this->publicBaseUrl;
         }
@@ -103,7 +123,7 @@ final class S3Client
             throw new S3Exception('无法打开文件: ' . $localPath);
         }
         try {
-            $this->request('PUT', $key, [
+            $this->request('PUT', $this->resolveKey($key), [
                 'Content-Type' => $contentType !== '' ? $contentType : 'application/octet-stream',
                 'Content-Length' => (string)$size,
             ], S3Signer::UNSIGNED_PAYLOAD, $fp, (int)$size);
@@ -125,7 +145,7 @@ final class S3Client
             throw new S3Exception('无法写入临时文件: ' . $tmp);
         }
         try {
-            $this->request('GET', $key, [], S3Signer::UNSIGNED_PAYLOAD, null, 0, $fp);
+            $this->request('GET', $this->resolveKey($key), [], S3Signer::UNSIGNED_PAYLOAD, null, 0, $fp);
             fclose($fp);
             $fp = null;
             if (!is_file($tmp) || filesize($tmp) === false) {
@@ -147,7 +167,7 @@ final class S3Client
     public function deleteObject(string $key): void
     {
         $this->requireEnabled();
-        $code = $this->request('DELETE', $key, [], S3Signer::UNSIGNED_PAYLOAD);
+        $code = $this->request('DELETE', $this->resolveKey($key), [], S3Signer::UNSIGNED_PAYLOAD);
         if ($code >= 400 && $code !== 404) {
             throw new S3Exception('DeleteObject 失败 HTTP ' . $code . ': ' . $key);
         }
@@ -158,7 +178,7 @@ final class S3Client
         if (!$this->enabled()) {
             return false;
         }
-        $code = $this->request('HEAD', $key, [], S3Signer::UNSIGNED_PAYLOAD);
+        $code = $this->request('HEAD', $this->resolveKey($key), [], S3Signer::UNSIGNED_PAYLOAD);
 
         return $code >= 200 && $code < 300;
     }

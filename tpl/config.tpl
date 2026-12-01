@@ -16,6 +16,10 @@
         font-size: 14px;
         margin-bottom: 12px;
     }
+    /* 同行两列统一高度，避免一边有 helper 一边没有导致错位 */
+    #s3Form .col-md6 mdui-text-field {
+        min-height: 88px;
+    }
 </style>
 
 <div id="container" class="container p-4">
@@ -31,7 +35,7 @@
             </div>
             <div class="config-status" id="s3Status"></div>
             <form class="row col-space16" id="s3Form">
-                <div class="col-md12">
+                <div class="col-xs12">
                     <mdui-text-field
                         label="API Endpoint"
                         name="endpoint"
@@ -39,7 +43,7 @@
                         helper="例如 https://xxxx.r2.cloudflarestorage.com"
                     ></mdui-text-field>
                 </div>
-                <div class="col-md6">
+                <div class="col-xs12 col-md6">
                     <mdui-text-field
                         label="Region"
                         name="region"
@@ -47,37 +51,48 @@
                         helper="R2 填 auto"
                     ></mdui-text-field>
                 </div>
-                <div class="col-md6">
+                <div class="col-xs12 col-md6">
                     <mdui-text-field
                         label="Bucket"
                         name="bucket"
                         variant="outlined"
+                        helper="桶名称"
                     ></mdui-text-field>
                 </div>
-                <div class="col-md6">
+                <div class="col-xs12">
                     <mdui-text-field
                         label="Access Key"
                         name="access_key"
                         variant="outlined"
+                        helper="R2 API Token 的 Access Key ID"
                     ></mdui-text-field>
                 </div>
-                <div class="col-md6">
+                <div class="col-xs12">
                     <mdui-text-field
                         label="Secret Key"
                         name="secret_key"
                         type="password"
                         variant="outlined"
+                        helper="R2 API Token 的 Secret Access Key"
                     ></mdui-text-field>
                 </div>
-                <div class="col-md12">
+                <div class="col-xs12 col-md6">
+                    <mdui-text-field
+                        label="存储目录"
+                        name="path_prefix"
+                        variant="outlined"
+                        helper="对象键前缀，如 moon-store；留空为桶根"
+                    ></mdui-text-field>
+                </div>
+                <div class="col-xs12 col-md6">
                     <mdui-text-field
                         label="公有访问域名"
                         name="public_base_url"
                         variant="outlined"
-                        helper="例如 https://cdn.example.com，无末尾斜杠"
+                        helper="例如 https://cdn.example.com，无末尾 /"
                     ></mdui-text-field>
                 </div>
-                <div class="col-md12 action-buttons">
+                <div class="col-xs12 action-buttons">
                     <mdui-button id="testS3" icon="network_check" variant="tonal" type="button">
                         测试连接
                     </mdui-button>

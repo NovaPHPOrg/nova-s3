@@ -16,12 +16,13 @@
     'region' => 'auto',
     'access_key' => '',
     'secret_key' => '',
-    'bucket' => 'moon-store',
+    'bucket' => 'ap-storage',
+    'path_prefix' => 'moon-store', // 可选；最终 key = moon-store/fonts/...
     'public_base_url' => 'https://cdn.example.com', // 无末尾 /
 ],
 ```
 
-字段不全时插件视为未启用，业务保持本地盘。
+字段不全时插件视为未启用，业务保持本地盘。`path_prefix` 可选，不参与 enabled 判断。
 
 后台路由：`/s3/config`（页面）、`/s3/api/config`、`/s3/api/test`。需在 `framework_start` 注册 `nova\plugin\s3\S3Manager`。
 

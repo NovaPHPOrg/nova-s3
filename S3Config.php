@@ -24,6 +24,12 @@ class S3Config extends ConfigObject
 
     public string $bucket = '';
 
+    /**
+     * 对象键前缀（存储目录），如 moon-store。
+     * 最终 key = {path_prefix}/{业务前缀}/{文件名}；留空表示桶根。
+     */
+    public string $path_prefix = '';
+
     /** 公有访问根，如 https://cdn.example.com，无末尾斜杠 */
     public string $public_base_url = '';
 
@@ -34,5 +40,25 @@ class S3Config extends ConfigObject
             && $this->secret_key !== ''
             && $this->bucket !== ''
             && $this->public_base_url !== '';
+    }
+
+    /**
+     * 规范化存储目录：去首尾 /、折叠多余段、禁止 ..。
+     * 非法时返回 null。
+     */
+    public static function normalizePathPrefix(string $raw): ?string
+    {
+        $parts = [];
+        foreach (explode('/', str_replace('\\', '/', trim($raw))) as $part) {
+            if ($part === '' || $part === '.') {
+                continue;
+            }
+            if ($part === '..') {
+                return null;
+            }
+            $parts[] = $part;
+        }
+
+        return $parts === [] ? '' : implode('/', $parts);
     }
 }

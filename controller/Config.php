@@ -26,6 +26,7 @@ class Config extends BaseAPIController
                     'access_key' => $cfg->access_key,
                     'secret_key' => $cfg->secret_key,
                     'bucket' => $cfg->bucket,
+                    'path_prefix' => $cfg->path_prefix,
                     'public_base_url' => $cfg->public_base_url,
                     'enabled' => $cfg->enabled(),
                 ],
@@ -37,8 +38,12 @@ class Config extends BaseAPIController
         $accessKey = trim((string)$this->request->post('access_key', ''));
         $secretKey = (string)$this->request->post('secret_key', '');
         $bucket = trim((string)$this->request->post('bucket', ''));
+        $pathPrefix = S3Config::normalizePathPrefix((string)$this->request->post('path_prefix', ''));
         $publicBase = rtrim(trim((string)$this->request->post('public_base_url', '')), '/');
 
+        if ($pathPrefix === null) {
+            return Response::asJson(['code' => 400, 'msg' => '存储目录不合法']);
+        }
         if ($endpoint !== '' && !preg_match('#^https?://#i', $endpoint)) {
             return Response::asJson(['code' => 400, 'msg' => 'endpoint 必须以 http:// 或 https:// 开头']);
         }
@@ -51,6 +56,7 @@ class Config extends BaseAPIController
         $cfg->access_key = $accessKey;
         $cfg->secret_key = $secretKey;
         $cfg->bucket = $bucket;
+        $cfg->path_prefix = $pathPrefix;
         $cfg->public_base_url = $publicBase;
 
         return Response::asJson([
@@ -70,8 +76,12 @@ class Config extends BaseAPIController
         $accessKey = trim((string)$this->request->post('access_key', ''));
         $secretKey = (string)$this->request->post('secret_key', '');
         $bucket = trim((string)$this->request->post('bucket', ''));
+        $pathPrefix = S3Config::normalizePathPrefix((string)$this->request->post('path_prefix', ''));
         $publicBase = rtrim(trim((string)$this->request->post('public_base_url', '')), '/');
 
+        if ($pathPrefix === null) {
+            return Response::asJson(['code' => 400, 'msg' => '存储目录不合法']);
+        }
         if ($endpoint === '' || $accessKey === '' || $secretKey === '' || $bucket === '' || $publicBase === '') {
             return Response::asJson(['code' => 400, 'msg' => '请先填齐 endpoint / 密钥 / bucket / 公有域名']);
         }
@@ -93,6 +103,7 @@ class Config extends BaseAPIController
                 'access_key' => $accessKey,
                 'secret_key' => $secretKey,
                 'bucket' => $bucket,
+                'path_prefix' => $pathPrefix,
                 'public_base_url' => $publicBase,
             ]);
             $client->putObject($key, $tmp, 'text/plain');
